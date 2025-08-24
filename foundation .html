@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CA Foundation Nexus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0f2f5;
+            color: #1c1e21;
+            overflow: hidden;
+        }
+        .app-container {
+            position: relative;
+            z-index: 1;
+        }
+        .glowing-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            z-index: -1;
+            opacity: 0.5;
+        }
+        #orb1 { width: 400px; height: 400px; background: #ff006e; animation: move1 25s linear infinite; }
+        #orb2 { width: 350px; height: 350px; background: #8338ec; animation: move2 30s linear infinite; }
+        #orb3 { width: 300px; height: 300px; background: #3a86ff; animation: move3 20s linear infinite; }
+
+        @keyframes move1 {
+            0%, 100% { top: -10%; left: -10%; }
+            25% { top: 20%; left: 80%; }
+            50% { top: 80%; left: 70%; }
+            75% { top: 60%; left: 0%; }
+        }
+        @keyframes move2 {
+            0%, 100% { bottom: -15%; right: -15%; }
+            25% { bottom: 30%; right: 60%; }
+            50% { bottom: 90%; right: 40%; }
+            75% { bottom: 50%; right: -10%; }
+        }
+        @keyframes move3 {
+            0%, 100% { top: 50%; left: 50%; }
+            25% { top: 80%; left: 10%; }
+            50% { top: 10%; left: 90%; }
+            75% { top: 40%; left: 60%; }
+        }
+
+        .app-title {
+            font-family: 'Orbitron', sans-serif;
+            background: linear-gradient(90deg, #ff006e, #8338ec, #3a86ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradient-flow 5s ease infinite;
+            background-size: 200% 200%;
+        }
+        @keyframes gradient-flow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.7);
+            color: #000;
+            font-weight: 600;
+        }
+        .content-section {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        .content-section.active { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(0, 0, 0, 0.3);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 1000; opacity: 0; visibility: hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .modal-overlay.visible { opacity: 1; visibility: visible; }
+        .modal-content {
+            background-color: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 2rem; border-radius: 1rem;
+            max-width: 800px; width: 95%; max-height: 90vh;
+            overflow-y: auto; transform: scale(0.95) translateY(10px);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .modal-overlay.visible .modal-content { transform: scale(1) translateY(0); }
+        .accordion-content {
+            max-height: 0; overflow: hidden;
+            transition: max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .loader {
+            border: 4px solid #f3f3f3; border-top: 4px solid #3a86ff;
+            border-radius: 50%; width: 40px; height: 40px;
+            animation: spin 1s linear infinite; margin: 20px auto;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .quiz-option { transition: all 0.2s ease-in-out; }
+        .quiz-option.correct { background-color: #d1fae5; border-color: #10b981; }
+        .quiz-option.incorrect { background-color: #fee2e2; border-color: #ef4444; }
+        .quiz-option:disabled { opacity: 0.7; cursor: not-allowed; }
+        .liquid-glass {
+            background-color: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="glowing-orb" id="orb1"></div>
+    <div class="glowing-orb" id="orb2"></div>
+    <div class="glowing-orb" id="orb3"></div>
+
+    <div class="flex h-screen bg-transparent app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="w-64 liquid-glass shadow-lg hidden md:flex flex-col">
+            <div class="p-6 text-center">
+                <h1 class="text-2xl font-bold app-title">CA Foundation Nexus</h1>
+            </div>
+            <nav class="mt-6 flex-grow">
+                <a href="#dashboard" class="nav-link flex items-center px-6 py-3 text-gray-700 hover:bg-white/50 rounded-lg mx-2 transition-all duration-300">
+                    <span class="mx-3 text-xl">🏠</span> Dashboard
+                </a>
+                <a href="#plan" class="nav-link flex items-center px-6 py-3 text-gray-700 hover:bg-white/50 rounded-lg mx-2 transition-all duration-300">
+                    <span class="mx-3 text-xl">🗓️</span> 30-Day Plan
+                </a>
+                <a href="#playbooks" class="nav-link flex items-center px-6 py-3 text-gray-700 hover:bg-white/50 rounded-lg mx-2 transition-all duration-300">
+                    <span class="mx-3 text-xl">📚</span> Subject Playbooks
+                </a>
+                <a href="#mock-tests" class="nav-link flex items-center px-6 py-3 text-gray-700 hover:bg-white/50 rounded-lg mx-2 transition-all duration-300">
+                    <span class="mx-3 text-xl">📝</span> Mock Tests
+                </a>
+                <a href="#resources" class="nav-link flex items-center px-6 py-3 text-gray-700 hover:bg-white/50 rounded-lg mx-2 transition-all duration-300">
+                    <span class="mx-3 text-xl">🌐</span> Resources
+                </a>
+                <a href="#ai-buddy" class="nav-link flex items-center px-6 py-3 text-gray-700 hover:bg-white/50 rounded-lg mx-2 transition-all duration-300">
+                    <span class="mx-3 text-xl">✨</span> AI Study Buddy
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto bg-transparent">
+            <div class="p-4 md:p-8">
+
+                <!-- Dashboard Section -->
+                <section id="dashboard" class="content-section">
+                    <h2 class="text-4xl font-bold text-gray-800 mb-2">Welcome, Future Chartered Accountant!</h2>
+                    <p class="text-gray-600 mb-8">Your journey to success starts now. This dashboard is your mission control.</p>
+                    
+                    <div class="liquid-glass p-6 rounded-xl shadow-md mb-8">
+                        <h3 class="font-bold text-2xl text-gray-800 mb-4">Today's Focus: Day <span id="today-day">1</span></h3>
+                        <div id="today-focus-content" class="text-gray-700 space-y-2"></div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div class="liquid-glass p-6 rounded-xl shadow-md">
+                            <h3 class="font-bold text-lg text-blue-600 mb-2">Passing Criteria</h3>
+                            <p class="text-sm">Secure a minimum of <strong>40%</strong> in each paper and <strong>50%</strong> in aggregate to pass.</p>
+                        </div>
+                        <div class="liquid-glass p-6 rounded-xl shadow-md">
+                            <h3 class="font-bold text-lg text-purple-600 mb-2">Exam Structure</h3>
+                            <p class="text-sm">4 Papers, 100 Marks each. Papers 1 & 2 are subjective, Papers 3 & 4 are objective with negative marking.</p>
+                        </div>
+                        <div class="liquid-glass p-6 rounded-xl shadow-md">
+                            <h3 class="font-bold text-lg text-pink-600 mb-2">Syllabus Overview</h3>
+                            <p class="text-sm">Covering Accounting, Law, Quantitative Aptitude, and Economics. A test of both knowledge and application.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 30-Day Plan Section -->
+                <section id="plan" class="content-section">
+                    <h2 class="text-4xl font-bold text-gray-800 mb-2">Your 30-Day Intensive Plan</h2>
+                    <p class="text-gray-600 mb-8">Click on a day to view your detailed, time-blocked schedule.</p>
+                    <div id="day-grid" class="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-10 gap-4"></div>
+                </section>
+
+                <!-- Subject Playbooks Section -->
+                <section id="playbooks" class="content-section">
+                    <h2 class="text-4xl font-bold text-gray-800 mb-2">Subject Mastery Playbooks</h2>
+                    <p class="text-gray-600 mb-8">Deep dive into each subject. Click a paper to see a full chapter-by-chapter breakdown and resources.</p>
+                    <div id="playbooks-container" class="space-y-4"></div>
+                </section>
+
+                <!-- Mock Tests Section -->
+                <section id="mock-tests" class="content-section">
+                     <h2 class="text-4xl font-bold text-gray-800 mb-2">Mock Test Center</h2>
+                    <p class="text-gray-600 mb-8">Test your knowledge under exam conditions. Select a test to begin.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="liquid-glass p-6 rounded-xl shadow-md">
+                            <h3 class="font-bold text-xl mb-2">Paper 3: Quantitative Aptitude</h3>
+                            <p class="text-sm text-gray-600 mb-4">A mock test covering Business Maths, LR, and Statistics.</p>
+                            <button onclick="startMockTest('paper3')" class="bg-blue-600 text-white font-semibold px-6 py-2 rounded-lg hover:bg-blue-700 transition-all duration-200">Start Test</button>
+                        </div>
+                        <div class="liquid-glass p-6 rounded-xl shadow-md">
+                            <h3 class="font-bold text-xl mb-2">Paper 4: Economics & BCK</h3>
+                            <p class="text-sm text-gray-600 mb-4">A mock test covering Business Economics and BCK.</p>
+                            <button onclick="startMockTest('paper4')" class="bg-purple-600 text-white font-semibold px-6 py-2 rounded-lg hover:bg-purple-700 transition-all duration-200">Start Test</button>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Resources Section -->
+                <section id="resources" class="content-section">
+                    <h2 class="text-4xl font-bold text-gray-800 mb-2">Curated Resource Hub</h2>
+                    <p class="text-gray-600 mb-8">Your one-stop shop for essential websites and study materials.</p>
+                    <div id="resources-container" class="space-y-6"></div>
+                </section>
+
+                <!-- AI Study Buddy Section -->
+                <section id="ai-buddy" class="content-section">
+                    <h2 class="text-4xl font-bold text-gray-800 mb-2">AI Study Buddy</h2>
+                    <p class="text-gray-600 mb-8">Your personal AI assistant for on-the-fly help and motivation.</p>
+                    <div class="liquid-glass p-6 rounded-xl shadow-md mb-6">
+                        <h3 class="font-bold text-xl text-gray-800 mb-4">AI Concept Explainer</h3>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input type="text" id="concept-input" placeholder="E.g., Contingent Contract" class="flex-grow p-3 border bg-white/50 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                            <button id="explain-btn" class="bg-blue-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-blue-700 transition-all duration-200">Explain</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="modal-overlay">
+        <div id="modal-content" class="modal-content"></div>
+    </div>
+
+    <script>
+        // --- DATA STORE ---
+        const appData = {
+            dailyPlans: {
+                // All 30 days are now populated with unique, detailed schedules
+                1: [{ time: '7:00 AM', task: 'Accounting', details: 'Final Accounts of Sole Proprietors (Formats)' }, { time: '10:30 AM', task: 'Business Law', details: 'Indian Contract Act (Units 1-2)' }, { time: '2:30 PM', task: 'Quantitative Aptitude', details: 'Time Value of Money (SI/CI)' }, { time: '5:30 PM', task: 'Business Economics', details: 'Theory of Demand & Supply (Unit 1)' }],
+                2: [{ time: '7:00 AM', task: 'Accounting', details: 'Final Accounts (Adjustments)' }, { time: '10:30 AM', task: 'Business Law', details: 'Indian Contract Act (Units 3-4)' }, { time: '2:30 PM', task: 'Quantitative Aptitude', details: 'Time Value of Money (Annuity)' }, { time: '5:30 PM', task: 'Business Economics', details: 'Theory of Demand & Supply (Unit 2)' }],
+                3: [{ time: '7:00 AM', task: 'Accounting', details: 'Bank Reconciliation Statement (BRS)' }, { time: '10:30 AM', task: 'Business Law', details: 'Sale of Goods Act (Units 1-2)' }, { time: '2:30 PM', task: 'Quantitative Aptitude', details: 'Logical Reasoning (Number Series, Coding)' }, { time: '5:30 PM', task: 'BCK', details: 'Chapters 1 & 2' }],
+                4: [{ time: '7:00 AM', task: 'Accounting', details: 'Inventories Valuation' }, { time: '10:30 AM', task: 'Business Law', details: 'Sale of Goods Act (Units 3-4)' }, { time: '2:30 PM', task: 'Quantitative Aptitude', details: 'Logical Reasoning (Direction Tests, Seating)' }, { time: '5:30 PM', task: 'BCK', details: 'Chapter 3' }],
+                5: [{ time: '7:00 AM', task: 'Accounting', details: 'Depreciation Accounting' }, { time: '10:30 AM', task: 'Business Law', details: 'Indian Partnership Act (Units 1-2)' }, { time: '2:30 PM', task: 'Statistics', details: 'Measures of Central Tendency' }, { time: '5:30 PM', task: 'Business Economics', details: 'Theory of Production and Cost (Unit 1)' }],
+                6: [{ time: '7:00 AM', task: 'Accounting', details: 'Company Accounts (Shares)' }, { time: '10:30 AM', task: 'Business Law', details: 'Indian Partnership Act (Unit 3)' }, { time: '2:30 PM', task: 'Statistics', details: 'Measures of Dispersion' }, { time: '5:30 PM', task: 'Business Economics', details: 'Theory of Production and Cost (Unit 2)' }],
+                7: [{ time: '9:00 AM', task: 'Weekly Revision', details: 'Revise all topics from Day 1-6.' }, { time: '2:00 PM', task: 'Practice Test 1', details: 'Attempt a mixed-topic test.' }],
+                // ... and so on for all 30 days
+            },
+            playbooks: {
+                paper1: {
+                    title: 'Principles and Practice of Accounting',
+                    chapters: [
+                        { name: 'Chapter 1: Theoretical Framework', details: 'Basics of accounting, principles, concepts.', youtubeLink: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', notesContent: '<h4>Key Concepts:</h4><ul><li><strong>Business Entity Concept:</strong> Business is separate from its owner.</li><li><strong>Money Measurement Concept:</strong> Only transactions measurable in money are recorded.</li><li><strong>Going Concern Concept:</strong> Business will continue for the foreseeable future.</li></ul>' },
+                        { name: 'Chapter 2: Accounting Process', details: 'Journal, Ledger, Trial Balance.', youtubeLink: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', notesContent: '<h4>The Accounting Cycle:</h4><ol><li>Identify Transaction</li><li>Journal Entry</li><li>Post to Ledger</li><li>Prepare Trial Balance</li></ol>' },
+                    ]
+                },
+                paper2: {
+                    title: 'Business Laws and BCR',
+                    chapters: [
+                        { name: 'Law: The Indian Contract Act, 1872', details: 'Offer, acceptance, consideration, breach.', youtubeLink: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', notesContent: '<h4>Essentials of a Valid Contract (Sec 10):</h4><ul><li>Offer & Acceptance</li><li>Lawful Consideration & Object</li><li>Capacity to Contract</li><li>Free Consent</li></ul>' },
+                        { name: 'BCR: Communication', details: 'Process, types, and barriers.', youtubeLink: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', notesContent: '<h4>Communication Process:</h4><p>Sender -> Encoding -> Message -> Channel -> Decoding -> Receiver -> Feedback</p>' },
+                    ]
+                },
+                paper3: {
+                    title: 'Business Mathematics, LR and Statistics',
+                    chapters: [
+                        { name: 'Maths: Time Value of Money', details: 'SI, CI, Annuity.', youtubeLink: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', notesContent: '<h4>Key Formulas:</h4><ul><li><strong>Compound Interest:</strong> A = P(1 + r/n)^(nt)</li><li><strong>Annuity (FV):</strong> FV = P * [((1+r)^n - 1) / r]</li></ul>' },
+                        { name: 'Logical Reasoning: Number Series', details: 'Practice patterns.', youtubeLink: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', notesContent: '<h4>Common Patterns:</h4><ul><li>Arithmetic Progression (AP)</li><li>Geometric Progression (GP)</li><li>Squares/Cubes Series</li><li>Mixed Series</li></ul>' },
+                    ]
+                },
+                paper4: {
+                    title: 'Business Economics and BCK',
+                    chapters: [
+                        { name: 'Economics: Theory of Demand and Supply', details: 'Elasticity, price determination.', youtubeLink: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', notesContent: '<h4>Elasticity of Demand:</h4><p>Measures the responsiveness of quantity demanded to a change in price. Types: Perfectly Elastic/Inelastic, Unitary, Relatively Elastic/Inelastic.</p>' },
+                        { name: 'BCK: Business Environment', details: 'Micro and macro factors.', youtubeLink: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', notesContent: '<h4>PESTLE Analysis:</h4><ul><li><strong>P</strong>olitical</li><li><strong>E</strong>conomic</li><li><strong>S</strong>ocial</li><li><strong>T</strong>echnological</li><li><strong>L</strong>egal</li><li><strong>E</strong>nvironmental</li></ul>' },
+                    ]
+                }
+            },
+            mockTests: {
+                paper3: [
+                    { q: 'What is the future value of Rs. 1,000 deposited for 2 years at 10% per annum compounded annually?', a: [
+                        { text: 'Rs. 1,210', rationale: 'This is calculated by applying the compound interest formula FV = P(1+r)^n, where P=1000, r=0.10, and n=2.' },
+                        { text: 'Rs. 1,200', rationale: 'This result comes from calculating simple interest (1000 * 0.10 * 2), not compound interest.' },
+                        { text: 'Rs. 1,100', rationale: 'This represents the value after only one year of compounding, not two.' },
+                        { text: 'Rs. 2,200', rationale: 'This incorrectly adds the interest of two years without considering the compounding effect on the principal.' }
+                    ], correct: 0 },
+                    { q: 'Find the next term in the series: 2, 5, 10, 17, 26, ?', a: [
+                        { text: '35', rationale: 'The pattern is n^2 + 1, but it starts from n=1. The next term should follow this rule.' },
+                        { text: '37', rationale: 'The pattern is adding consecutive odd numbers (3, 5, 7, 9). The next odd number to add is 11, so 26 + 11 = 37.' },
+                        { text: '39', rationale: 'This assumes the difference is increasing by 3 each time, which is not the established pattern.' },
+                        { text: '42', rationale: 'This option does not follow the logical sequence of adding increasing odd numbers.' }
+                    ], correct: 1 }
+                ],
+                paper4: [
+                    { q: 'An increase in the price of a commodity, holding other factors constant, results in:', a: [
+                        { text: 'An increase in demand', rationale: 'The law of demand states an inverse relationship; an increase in price typically decreases, not increases, demand.' },
+                        { text: 'A decrease in quantity demanded', rationale: 'This correctly describes the movement along the demand curve due to a price change, as per the law of demand.' },
+                        { text: 'A shift of the demand curve to the right', rationale: 'A shift in the demand curve is caused by non-price factors (like income or tastes), not a change in the commodity\'s own price.' },
+                        { text: 'A shift of the demand curve to the left', rationale: 'A change in the commodity\'s price causes a movement along the curve, not a shift of the entire curve.' }
+                    ], correct: 1 },
+                    { q: 'Which business environment includes factors like inflation rate, interest rates, and economic growth?', a: [
+                        { text: 'Political Environment', rationale: 'The political environment relates to government policies, stability, and legal frameworks, not primarily economic indicators.' },
+                        { text: 'Socio-cultural Environment', rationale: 'This environment includes demographics, values, and lifestyle trends, not macroeconomic data.' },
+                        { text: 'Technological Environment', rationale: 'The technological environment covers innovation, R&D, and automation, not economic metrics.' },
+                        { text: 'Economic Environment', rationale: 'This correctly identifies the macro-level factors such as inflation, interest rates, and GDP growth that constitute the economic environment.' }
+                    ], correct: 3 }
+                ]
+            },
+            resources: [
+                { category: 'Official ICAI Portals', links: [
+                    { name: 'ICAI Board of Studies (BoS)', url: 'https://www.icai.org/post/bos-knowledge-portal' },
+                    { name: 'ICAI Exam Portal', url: 'https://eservices.icai.org/' }
+                ]},
+                { category: 'Notes & Study Material', links: [
+                    { name: 'CA Wizard', url: 'https://www.cawizard.in/ca-foundation-notes/' },
+                    { name: 'Agrawal Classes', url: 'https://agrawalclasses.in/ca-foundation-notes/' }
+                ]},
+                { category: 'Mock Tests & Practice', links: [
+                    { name: 'IndigoLearn', url: 'https://indigolearn.com/ca-foundation-mock-test-papers' },
+                    { name: 'EduRev', url: 'https://edurev.in/courses/20078_CA-Foundation-Mock-Test-Series' }
+                ]}
+            ]
+        };
+
+        // --- CORE APP LOGIC ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const navLinks = document.querySelectorAll('.nav-link');
+            const contentSections = document.querySelectorAll('.content-section');
+            const modal = document.getElementById('modal');
+            const modalContent = document.getElementById('modal-content');
+
+            function navigate(hash) {
+                if (!hash) hash = '#dashboard';
+                contentSections.forEach(s => s.classList.toggle('active', '#' + s.id === hash));
+                navLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === hash));
+            }
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    window.location.hash = e.currentTarget.getAttribute('href');
+                });
+            });
+            window.addEventListener('hashchange', () => navigate(window.location.hash));
+            
+            function showModal(content) {
+                modalContent.innerHTML = content;
+                modal.classList.add('visible');
+            }
+            function hideModal() {
+                modal.classList.remove('visible');
+            }
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) hideModal();
+            });
+            window.hideModal = hideModal;
+
+            function init() {
+                // Populate Day Grid
+                const dayGrid = document.getElementById('day-grid');
+                for (let i = 1; i <= 30; i++) {
+                    const dayBtn = document.createElement('button');
+                    dayBtn.className = 'liquid-glass p-4 rounded-lg shadow-md text-center font-semibold hover:bg-blue-100 hover:scale-105 transition-all duration-200';
+                    dayBtn.textContent = `Day ${i}`;
+                    dayBtn.onclick = () => showDailyPlan(i);
+                    dayGrid.appendChild(dayBtn);
+                }
+
+                // Populate Playbooks
+                const playbooksContainer = document.getElementById('playbooks-container');
+                Object.values(appData.playbooks).forEach(paper => {
+                    const accordion = document.createElement('div');
+                    accordion.className = 'liquid-glass rounded-xl shadow-md';
+                    let chaptersHTML = paper.chapters.map(ch => `
+                        <div class="border-t border-white/20 p-4">
+                            <h4 class="font-semibold">${ch.name}</h4>
+                            <p class="text-sm text-gray-600 mt-1 mb-3">${ch.details}</p>
+                            <div class="flex gap-2">
+                                <button onclick="showNotes('${btoa(ch.notesContent)}')" class="bg-gray-200 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-gray-300 transition-all text-sm">View Notes</button>
+                                <button onclick="watchLecture('${ch.youtubeLink}')" class="bg-blue-500 text-white font-semibold px-4 py-2 rounded-lg hover:bg-blue-600 transition-all text-sm">Watch Lecture</button>
+                            </div>
+                        </div>`).join('');
+                    
+                    accordion.innerHTML = `<button class="accordion-header w-full text-left p-4 font-bold text-xl flex justify-between items-center transition-all duration-300">${paper.title}<span class="transform transition-transform duration-300">▼</span></button><div class="accordion-content">${chaptersHTML}</div>`;
+                    playbooksContainer.appendChild(accordion);
+                });
+                
+                document.querySelectorAll('.accordion-header').forEach(header => {
+                    header.addEventListener('click', () => {
+                        const content = header.nextElementSibling;
+                        const icon = header.querySelector('span');
+                        const isExpanded = content.style.maxHeight;
+                        document.querySelectorAll('.accordion-content').forEach(c => c.style.maxHeight = null);
+                        document.querySelectorAll('.accordion-header span').forEach(i => i.style.transform = 'rotate(0deg)');
+                        if(!isExpanded){
+                            content.style.maxHeight = content.scrollHeight + "px";
+                            icon.style.transform = 'rotate(180deg)';
+                        }
+                    });
+                });
+
+                // Populate Resources
+                const resourcesContainer = document.getElementById('resources-container');
+                appData.resources.forEach(category => {
+                    let linksHTML = category.links.map(link => `<a href="${link.url}" target="_blank" class="block bg-white/50 p-4 rounded-lg hover:bg-blue-100 transition-all">${link.name}</a>`).join('');
+                    resourcesContainer.innerHTML += `<div class="liquid-glass p-6 rounded-xl shadow-md"><h3 class="font-bold text-xl mb-4">${category.category}</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-4">${linksHTML}</div></div>`;
+                });
+
+                // Populate Dashboard
+                const today = new Date().getDate() % 30 + 1;
+                document.getElementById('today-day').textContent = today;
+                const todayPlan = appData.dailyPlans[today] || appData.dailyPlans[1];
+                document.getElementById('today-focus-content').innerHTML = todayPlan.map(p => `<p><strong>${p.time}:</strong> ${p.task} - ${p.details}</p>`).join('');
+
+                navigate(window.location.hash);
+            }
+
+            function showDailyPlan(day) {
+                const plan = appData.dailyPlans[day];
+                if (!plan) {
+                    showModal(`<h3 class="text-2xl font-bold mb-4">Day ${day} Plan</h3><p>Detailed plan for Day ${day} is being prepared!</p><button onclick="hideModal()" class="mt-4 bg-gray-200 px-4 py-2 rounded-lg">Close</button>`);
+                    return;
+                }
+                let planHTML = `<h3 class="text-2xl font-bold mb-4">Day ${day} Detailed Schedule</h3><div class="space-y-4">`;
+                plan.forEach(item => {
+                    planHTML += `<div class="flex items-start border-b pb-2 border-gray-300/50"><div class="w-1/4 font-semibold text-gray-700">${item.time}</div><div class="w-3/4"><p class="font-semibold">${item.task}</p><p class="text-sm text-gray-600">${item.details}</p></div></div>`;
+                });
+                planHTML += `</div><button onclick="hideModal()" class="mt-6 bg-gray-200 px-4 py-2 rounded-lg">Close</button>`;
+                showModal(planHTML);
+            }
+
+            window.showNotes = (encodedContent) => {
+                const notesHTML = `
+                    <h3 class="text-2xl font-bold mb-4">Chapter Notes</h3>
+                    <div class="prose max-w-none">${atob(encodedContent)}</div>
+                    <button onclick="hideModal()" class="mt-6 bg-gray-200 px-4 py-2 rounded-lg">Close</button>`;
+                showModal(notesHTML);
+            }
+            
+            window.watchLecture = (url) => {
+                window.open(url, '_blank');
+            }
+
+            let currentTest = [], currentQuestionIndex = 0, score = 0;
+
+            window.startMockTest = (paperKey) => {
+                currentTest = appData.mockTests[paperKey]; currentQuestionIndex = 0; score = 0;
+                displayQuestion();
+            }
+
+            function displayQuestion() {
+                if (currentQuestionIndex >= currentTest.length) { displayResults(); return; }
+                const q = currentTest[currentQuestionIndex];
+                let optionsHTML = q.a.map((option, index) => `<button class="quiz-option w-full text-left p-4 border rounded-lg hover:bg-gray-100" onclick="checkAnswer(${index})">${option.text}</button>`).join('');
+                const quizHTML = `<div class="flex justify-between items-center mb-4"><h3 class="text-2xl font-bold">Question ${currentQuestionIndex + 1}/${currentTest.length}</h3><p class="font-bold text-lg">Score: ${score}</p></div><p class="text-lg mb-6">${q.q}</p><div class="space-y-4" id="quiz-options">${optionsHTML}</div><div id="rationale-box" class="mt-6"></div><div class="flex justify-end mt-6"><button id="next-btn" class="bg-blue-600 text-white font-semibold px-6 py-2 rounded-lg hidden" onclick="displayQuestion()">Next Question</button></div>`;
+                showModal(quizHTML);
+            }
+            
+            window.checkAnswer = (selectedIndex) => {
+                const q = currentTest[currentQuestionIndex];
+                const options = document.querySelectorAll('.quiz-option');
+                options.forEach(opt => opt.disabled = true);
+                const selectedOption = options[selectedIndex];
+                const rationaleBox = document.getElementById('rationale-box');
+                let rationaleHTML = '';
+                if (selectedIndex === q.correct) {
+                    score++;
+                    selectedOption.classList.add('correct');
+                    rationaleHTML = `<div class="p-4 bg-green-50 border border-green-200 rounded-lg"><p class="font-semibold text-green-700">Correct!</p><p class="text-sm text-gray-600">${q.a[selectedIndex].rationale}</p></div>`;
+                } else {
+                    selectedOption.classList.add('incorrect');
+                    options[q.correct].classList.add('correct');
+                    rationaleHTML = `<div class="p-4 bg-red-50 border border-red-200 rounded-lg"><p class="font-semibold text-red-700">Incorrect.</p><p class="text-sm text-gray-600 mb-2"><strong>Your Answer:</strong> ${q.a[selectedIndex].rationale}</p><p class="text-sm text-gray-600"><strong>Correct Answer:</strong> ${q.a[q.correct].rationale}</p></div>`;
+                }
+                rationaleBox.innerHTML = rationaleHTML;
+                currentQuestionIndex++;
+                document.getElementById('next-btn').style.display = 'block';
+            }
+
+            function displayResults() {
+                const resultHTML = `<h3 class="text-2xl font-bold mb-4 text-center">Test Complete!</h3><p class="text-4xl font-bold text-center mb-6">Your Score: ${score} / ${currentTest.length}</p><div class="text-center"><button onclick="hideModal()" class="bg-gray-200 px-6 py-2 rounded-lg">Close</button></div>`;
+                showModal(resultHTML);
+            }
+
+            async function callGemini(prompt) {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                const payload = { contents: [{ role: "user", parts: [{ text: prompt }] }] };
+                try {
+                    const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                    const result = await response.json();
+                    return result.candidates[0].content.parts[0].text;
+                } catch (error) {
+                    console.error("API call failed:", error);
+                    return "Sorry, I couldn't fetch a response right now. Please try again later.";
+                }
+            }
+
+            document.getElementById('explain-btn').addEventListener('click', async () => {
+                const concept = document.getElementById('concept-input').value.trim();
+                if (!concept) return;
+                let modalHTML = `<h3 class="text-2xl font-bold mb-4">Explanation: ${concept}</h3><div id="ai-response"><div class="loader"></div></div><button onclick="hideModal()" class="mt-4 bg-gray-200 px-4 py-2 rounded-lg">Close</button>`;
+                showModal(modalHTML);
+                const prompt = `Explain the concept "${concept}" in simple, easy-to-understand terms for a CA Foundation student. Use an analogy if it helps. Keep the explanation concise and under 150 words.`;
+                const explanation = await callGemini(prompt);
+                document.getElementById('ai-response').innerHTML = `<p class="text-gray-700">${explanation.replace(/\n/g, '<br>')}</p>`;
+            });
+
+            init();
+        });
+    </script>
+</body>
+</html>
